@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Majlis Finder",
+    "slug": "majlis-finder",
+    "scheme": "majlisfinder",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      "expo-router"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "app.majlisfinder.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#12201B",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ac2d8594-d8b1-4c65-a283-a1ea0cae7024"
+      }
+    }
+  }
+}
