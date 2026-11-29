@@ -15,6 +15,7 @@ import { Anjuman, GenderType } from '../../types/database';
 import { createMajlis } from '../../lib/api/majalis';
 import { uploadPoster } from '../../lib/api/storage';
 import { isValidYouTubeUrl, isNonEmpty, extractLatLngFromMapsLink } from '../../lib/validation';
+import { localTodayIso } from '../../lib/time';
 
 const GENDER_OPTIONS: { value: GenderType; label: string }[] = [
   { value: 'mardani', label: 'Mardani' },
@@ -22,19 +23,15 @@ const GENDER_OPTIONS: { value: GenderType; label: string }[] = [
   { value: 'both', label: 'Both' },
 ];
 
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export default function AddMajlisScreen() {
   const colors = useThemeColors();
   const { session } = useAuth();
 
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState(todayIso());
+  const [date, setDate] = useState(localTodayIso());
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
-  const [gender, setGender] = useState<GenderType>('both');
+  const [gender, setGender] = useState<GenderType | null>(null);
   const [zakir, setZakir] = useState('');
   const [anjumans, setAnjumans] = useState<Anjuman[]>([]);
   const [locationName, setLocationName] = useState('');
@@ -66,9 +63,9 @@ export default function AddMajlisScreen() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) return;
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       quality: 0.7,
-      allowsEditing: true,
+      allowsEditing: false, // no crop step: the poster is used exactly as picked
     });
     if (!result.canceled && result.assets[0]) {
       setPosterUri(result.assets[0].uri);
@@ -80,6 +77,7 @@ export default function AddMajlisScreen() {
     if (!isNonEmpty(title)) next.title = 'Title is required.';
     if (!isNonEmpty(date)) next.date = 'Date is required.';
     if (!isNonEmpty(startTime)) next.startTime = 'Start time is required.';
+    if (!gender) next.gender = 'Select Mardani, Zanani or Both.';
     if (!isNonEmpty(address)) next.address = 'Address is required.';
     if (!isNonEmpty(organiserName)) next.organiserName = 'Organiser name is required.';
     if (!isValidYouTubeUrl(youtubeUrl)) next.youtubeUrl = 'Enter a valid YouTube link.';
@@ -90,10 +88,10 @@ export default function AddMajlisScreen() {
 
   function resetForm() {
     setTitle('');
-    setDate(todayIso());
+    setDate(localTodayIso());
     setStartTime('');
     setEndTime('');
-    setGender('both');
+    setGender(null);
     setZakir('');
     setAnjumans([]);
     setLocationName('');
@@ -125,7 +123,7 @@ export default function AddMajlisScreen() {
         gregorian_date: date,
         start_time: `${startTime}:00`,
         end_time: endTime ? `${endTime}:00` : null,
-        gender_type: gender,
+        gender_type: gender as GenderType,
         zakir_name: zakir.trim() || undefined,
         location_name: locationName.trim() || undefined,
         address: address.trim(),
@@ -142,7 +140,7 @@ export default function AddMajlisScreen() {
         anjuman_ids: anjumans.map((a) => a.id),
       });
 
-      Alert.alert('Majlis added', 'Your Majlis has been published.', [
+      Alert.alert('Majlis added', `Your Majlis has been published.\n\nMajlis ID: ${majlis.majlis_code}`, [
         { text: 'OK', onPress: () => { resetForm(); router.replace('/(tabs)'); } },
       ]);
     } catch (err: any) {
@@ -176,7 +174,7 @@ export default function AddMajlisScreen() {
 
         <View>
           <ThemedText variant="label" color="secondary" style={{ marginBottom: spacing.xs }}>
-            Gender
+            Gender (required)
           </ThemedText>
           <View style={styles.row}>
             {GENDER_OPTIONS.map((opt) => (
@@ -197,6 +195,11 @@ export default function AddMajlisScreen() {
               </Pressable>
             ))}
           </View>
+          {errors.gender && (
+            <ThemedText variant="caption" color="danger" style={{ marginTop: spacing.xs }}>
+              {errors.gender}
+            </ThemedText>
+          )}
         </View>
 
         <TextField label="Zakir name" value={zakir} onChangeText={setZakir} placeholder="Optional" />
@@ -247,6 +250,13 @@ export default function AddMajlisScreen() {
               </ThemedText>
             )}
           </Pressable>
+          {posterUri && (
+            <Pressable onPress={() => setPosterUri(null)} style={{ marginTop: spacing.sm }}>
+              <ThemedText variant="label" color="danger">
+                Remove poster
+              </ThemedText>
+            </Pressable>
+          )}
         </View>
 
         <TextField

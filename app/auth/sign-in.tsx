@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { router } from 'expo-router';
+import { APP_NAME } from '../../constants/config';
 import { Screen } from '../../components/ui/Screen';
 import { ThemedText } from '../../components/ui/ThemedText';
 import { useThemeColors } from '../../hooks/useThemeColors';
@@ -38,12 +39,15 @@ export default function SignInScreen() {
       return;
     }
 
-    router.replace('/(tabs)');
+    // The root layout moves you into the app as soon as the session is saved.
   }
 
   return (
     <Screen scroll>
-      <ThemedText variant="h2">Sign in</ThemedText>
+      <ThemedText variant="h1">Welcome to {APP_NAME}</ThemedText>
+      <ThemedText variant="body" color="secondary" style={{ marginTop: spacing.xs }}>
+        Sign in or create an account to continue.
+      </ThemedText>
 
       <View style={{ marginTop: spacing.xl, gap: spacing.md }}>
         <GoogleButton label="Sign in with Google" onError={setError} />

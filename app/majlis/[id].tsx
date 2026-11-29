@@ -154,6 +154,8 @@ export default function MajlisDetailsScreen() {
         </ThemedText>
       </View>
 
+      <DetailRow label="Majlis ID" value={majlis.majlis_code} />
+
       {majlis.zakir_name && (
         <DetailRow label="Zakir" value={majlis.zakir_name} />
       )}

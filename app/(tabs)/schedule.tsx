@@ -5,20 +5,20 @@ import { Screen } from '../../components/ui/Screen';
 import { ThemedText } from '../../components/ui/ThemedText';
 import { Button } from '../../components/ui/Button';
 import { MajlisCard } from '../../components/majlis/MajlisCard';
+import { AmaalCard } from '../../components/namaz/AmaalCard';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { spacing } from '../../constants/theme';
 import { useAuth } from '../../lib/AuthContext';
-import { ScheduledMajlis } from '../../types/database';
+import { ScheduledMajlis, ScheduledAmaal } from '../../types/database';
 import { getMySchedule } from '../../lib/api/schedule';
-
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
+import { getMyScheduledAmaal } from '../../lib/api/amaal';
+import { localTodayIso } from '../../lib/time';
 
 export default function ScheduleScreen() {
   const colors = useThemeColors();
   const { session } = useAuth();
   const [items, setItems] = useState<ScheduledMajlis[]>([]);
+  const [amaalItems, setAmaalItems] = useState<ScheduledAmaal[]>([]);
   const [loading, setLoading] = useState(true);
 
   useFocusEffect(
@@ -28,8 +28,11 @@ export default function ScheduleScreen() {
         return;
       }
       setLoading(true);
-      getMySchedule(session.user.id)
-        .then(setItems)
+      Promise.all([getMySchedule(session.user.id), getMyScheduledAmaal(session.user.id)])
+        .then(([majalis, amaal]) => {
+          setItems(majalis);
+          setAmaalItems(amaal);
+        })
         .finally(() => setLoading(false));
     }, [session])
   );
@@ -54,11 +57,19 @@ export default function ScheduleScreen() {
     );
   }
 
-  const today = todayIso();
-  const todays = items.filter((i) => i.majlis?.gregorian_date === today);
-  const upcoming = items
+  const today = localTodayIso();
+  const todaysMajalis = items.filter((i) => i.majlis?.gregorian_date === today);
+  const upcomingMajalis = items
     .filter((i) => i.majlis && i.majlis.gregorian_date > today)
     .sort((a, b) => (a.majlis!.gregorian_date > b.majlis!.gregorian_date ? 1 : -1));
+
+  const todaysAmaal = amaalItems.filter((i) => i.amaal?.amaal_date === today);
+  const upcomingAmaal = amaalItems
+    .filter((i) => i.amaal && i.amaal.amaal_date > today)
+    .sort((a, b) => (a.amaal!.amaal_date > b.amaal!.amaal_date ? 1 : -1));
+
+  const nothingToday = todaysMajalis.length === 0 && todaysAmaal.length === 0;
+  const nothingUpcoming = upcomingMajalis.length === 0 && upcomingAmaal.length === 0;
 
   return (
     <Screen>
@@ -73,23 +84,29 @@ export default function ScheduleScreen() {
             <ThemedText variant="h3" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>
               Today
             </ThemedText>
-            {todays.length === 0 ? (
+            {nothingToday ? (
               <ThemedText variant="body" color="tertiary">
-                No Majalis scheduled for today.
+                Nothing scheduled for today.
               </ThemedText>
             ) : (
-              todays.map((i) => i.majlis && <MajlisCard key={i.id} majlis={i.majlis} />)
+              <>
+                {todaysMajalis.map((i) => i.majlis && <MajlisCard key={i.id} majlis={i.majlis} />)}
+                {todaysAmaal.map((i) => i.amaal && <AmaalCard key={i.id} amaal={i.amaal} />)}
+              </>
             )}
 
             <ThemedText variant="h3" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>
               Upcoming
             </ThemedText>
-            {upcoming.length === 0 ? (
+            {nothingUpcoming ? (
               <ThemedText variant="body" color="tertiary">
-                You haven't added any Majalis to your schedule yet.
+                You haven't added any Majalis or Amaal to your schedule yet.
               </ThemedText>
             ) : (
-              upcoming.map((i) => i.majlis && <MajlisCard key={i.id} majlis={i.majlis} />)
+              <>
+                {upcomingMajalis.map((i) => i.majlis && <MajlisCard key={i.id} majlis={i.majlis} />)}
+                {upcomingAmaal.map((i) => i.amaal && <AmaalCard key={i.id} amaal={i.amaal} />)}
+              </>
             )}
           </View>
         }

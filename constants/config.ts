@@ -35,3 +35,15 @@ export const REPORT_REASONS = [
   { value: 'fake', label: 'Fake' },
   { value: 'other', label: 'Other' },
 ] as const;
+
+// Only used to decide whether to *show* the "Review requests" button. The real
+// access control is enforced in the database (see supabase/update-namaz.sql).
+export const NAMAZ_ADMIN_EMAIL = 'sarkirmani7@gmail.com';
+
+export const PRAYERS = [
+  { key: 'fajr', label: 'Fajr' },
+  { key: 'zohar', label: 'Zohar' },
+  { key: 'asar', label: 'Asar' },
+  { key: 'maghrib', label: 'Maghrib' },
+  { key: 'isha', label: 'Isha' },
+] as const;

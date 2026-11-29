@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Pressable, ActivityIndicator, View, StyleSheet } from 'react-native';
-import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemedText } from './ThemedText';
 import { useThemeColors } from '../../hooks/useThemeColors';
@@ -26,9 +25,8 @@ export function GoogleButton({ label = 'Continue with Google', onError }: Props)
       onError?.(error);
       return;
     }
-    // If the browser was closed without finishing, the session is still
-    // empty and we simply stay on this screen.
-    router.replace('/(tabs)');
+    // On success the root layout moves you into the app. If the browser was
+    // closed without finishing, there is no session and you stay here.
   }
 
   return (

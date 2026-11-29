@@ -1,18 +1,63 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View, StyleSheet } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts, Newsreader_500Medium, Newsreader_600SemiBold } from '@expo-google-fonts/newsreader';
 import { WorkSans_400Regular, WorkSans_500Medium, WorkSans_600SemiBold } from '@expo-google-fonts/work-sans';
-import { AuthProvider } from '../lib/AuthContext';
+import { AuthProvider, useAuth } from '../lib/AuthContext';
+import { useThemeColors } from '../hooks/useThemeColors';
 import { AdminProvider } from '../lib/AdminContext';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootNavigator() {
   const scheme = useColorScheme();
+  const colors = useThemeColors();
+  const { session, loading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  const inAuthGroup = segments[0] === 'auth';
+  const needsRedirect = !loading && ((!session && !inAuthGroup) || (!!session && inAuthGroup));
+
+  // Sign-in gate: nobody gets past the auth screens without a session, and a
+  // saved session (kept on the phone by Supabase) skips them entirely until
+  // the person logs out.
+  useEffect(() => {
+    if (loading) return;
+    if (!session && !inAuthGroup) router.replace('/auth/sign-in');
+    else if (session && inAuthGroup) router.replace('/(tabs)');
+  }, [session, loading, inAuthGroup, router]);
+
+  return (
+    <>
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: true, headerTitle: '', headerBackTitle: '' }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="auth/sign-in"
+          options={{ headerTitle: 'Sign in', headerBackVisible: false, gestureEnabled: false }}
+        />
+        <Stack.Screen name="auth/sign-up" options={{ headerTitle: 'Create account' }} />
+        <Stack.Screen name="admin/login" options={{ headerTitle: 'Admin' }} />
+        <Stack.Screen name="admin/dashboard" options={{ headerTitle: 'Admin' }} />
+        <Stack.Screen name="masjid/[id]" options={{ headerTitle: 'Masjid' }} />
+        <Stack.Screen name="masjid/request" options={{ headerTitle: 'Request access' }} />
+        <Stack.Screen name="masjid/requests" options={{ headerTitle: 'Masjid requests' }} />
+        <Stack.Screen name="masjid/timings/[id]" options={{ headerTitle: 'Namaz timings' }} />
+        <Stack.Screen name="amaal/[id]" options={{ headerTitle: 'Amaal' }} />
+        <Stack.Screen name="amaal/form" options={{ headerTitle: 'Amaal' }} />
+      </Stack>
+      {(loading || needsRedirect) && (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
+      )}
+    </>
+  );
+}
+
+export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     Newsreader_500Medium,
     Newsreader_600SemiBold,
@@ -31,14 +76,7 @@ export default function RootLayout() {
     <AuthProvider>
       <AdminProvider>
         <SafeAreaProvider>
-          <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: true, headerTitle: '', headerBackTitle: '' }}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="auth/sign-in" options={{ headerTitle: 'Sign in' }} />
-            <Stack.Screen name="auth/sign-up" options={{ headerTitle: 'Create account' }} />
-            <Stack.Screen name="admin/login" options={{ headerTitle: 'Admin' }} />
-            <Stack.Screen name="admin/dashboard" options={{ headerTitle: 'Admin' }} />
-          </Stack>
+          <RootNavigator />
         </SafeAreaProvider>
       </AdminProvider>
     </AuthProvider>

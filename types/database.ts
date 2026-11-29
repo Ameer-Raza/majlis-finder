@@ -31,6 +31,7 @@ export interface Anjuman {
 export interface Majlis {
   id: string;
   share_id: string;
+  majlis_code: string; // unique 5-digit ID shown to people
   title: string;
   gregorian_date: string; // YYYY-MM-DD
   start_time: string; // HH:MM:SS
@@ -91,4 +92,68 @@ export interface MajlisFilters {
   area?: string;
   liveOnly?: boolean;
   searchQuery?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Namaz & Amaal
+// ---------------------------------------------------------------------------
+export type PrayerKey = 'fajr' | 'zohar' | 'asar' | 'maghrib' | 'isha';
+export type PrayerTimes = Record<PrayerKey, string | null>;
+
+export interface Masjid extends PrayerTimes {
+  id: string;
+  name: string;
+  address: string | null;
+  area: string | null;
+  contact_number: string | null;
+  maps_link: string | null;
+  manager_id: string | null;
+  manager_email: string | null;
+  timings_updated_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type MasjidRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface MasjidRequest {
+  id: string;
+  requested_by: string;
+  requester_email: string;
+  masjid_name: string;
+  person_name: string;
+  contact_number: string;
+  location: string;
+  maps_link: string | null;
+  status: MasjidRequestStatus;
+  admin_note: string | null;
+  masjid_id: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface Amaal {
+  id: string;
+  masjid_id: string;
+  title: string;
+  qibla_name: string | null;
+  amaal_date: string; // YYYY-MM-DD
+  start_time: string; // HH:MM:SS
+  end_time: string | null;
+  contact_number: string | null;
+  additional_info: string | null;
+  submitted_by: string;
+  created_at: string;
+  updated_at: string;
+  // populated via join when fetched
+  masjid?: Pick<Masjid, 'id' | 'name' | 'area' | 'address' | 'maps_link'>;
+}
+
+export interface ScheduledAmaal {
+  id: string;
+  user_id: string;
+  amaal_id: string;
+  reminder_minutes_before: number;
+  created_at: string;
+  amaal?: Amaal;
 }

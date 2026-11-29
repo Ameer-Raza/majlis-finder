@@ -27,3 +27,9 @@ export function getDirectionsUrl(majlis: Majlis): string {
   const query = encodeURIComponent(majlis.address);
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
+
+/** Directions to a masjid: its own Google Maps link if given, else a search for it. */
+export function getPlaceDirectionsUrl(query: string, mapsLink?: string | null): string {
+  if (mapsLink) return mapsLink;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}

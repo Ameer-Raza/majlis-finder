@@ -14,10 +14,7 @@ import { Majlis, MajlisFilters, Anjuman } from '../../types/database';
 import { getMajalisForDate, getMajalisForAnjumans, applyFilters, isMajlisFinished } from '../../lib/api/majalis';
 import { getFollowedAnjumans } from '../../lib/api/follows';
 import { getDisplayHijriDate } from '../../lib/hijri';
-
-function todayIso() {
-  return new Date().toISOString().slice(0, 10);
-}
+import { localTodayIso } from '../../lib/time';
 
 export default function HomeScreen() {
   const colors = useThemeColors();
@@ -33,7 +30,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const today = todayIso();
+    const today = localTodayIso();
     const [hijri, todays] = await Promise.all([
       getDisplayHijriDate(new Date()),
       getMajalisForDate(today),

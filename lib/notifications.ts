@@ -82,7 +82,8 @@ export async function scheduleReminderNotification(
   majlisId: string,
   title: string,
   startDateTime: Date,
-  minutesBefore: number
+  minutesBefore: number,
+  kind: 'Majlis' | 'Amaal' = 'Majlis'
 ): Promise<string | null> {
   try {
     const Notifications = await import('expo-notifications');
@@ -93,7 +94,7 @@ export async function scheduleReminderNotification(
 
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: 'Majlis reminder',
+        title: `${kind} reminder`,
         body: `${title} starts in ${minutesBefore} minutes.`,
         data: { majlisId },
       },

@@ -57,7 +57,7 @@ export function MajlisCard({ majlis }: { majlis: Majlis }) {
           {majlis.area || majlis.location_name || majlis.address}
         </ThemedText>
         <ThemedText variant="caption" color="tertiary">
-          {GENDER_LABEL[majlis.gender_type]}
+          ID {majlis.majlis_code} · {GENDER_LABEL[majlis.gender_type]}
         </ThemedText>
       </View>
     </Pressable>

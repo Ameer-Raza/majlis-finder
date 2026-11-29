@@ -43,7 +43,7 @@ export default function SignUpScreen() {
       return;
     }
 
-    router.replace('/(tabs)');
+    // The root layout moves you into the app as soon as the session is saved.
   }
 
   return (

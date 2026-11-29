@@ -25,7 +25,7 @@ export interface NewMajlisInput {
   organiser_name?: string;
   organiser_phone?: string;
   youtube_url?: string;
-  poster_url?: string;
+  poster_url?: string | null;
   additional_info?: string;
   submitted_by: string;
   anjuman_ids: string[];
@@ -125,12 +125,15 @@ export async function getDatesWithMajalis(startDate: string, endDate: string): P
 }
 
 export async function searchMajalis(query: string): Promise<Majlis[]> {
+  const q = query.trim();
+  // A 5-digit search also matches a Majlis ID exactly.
+  const idClause = /^\d{5}$/.test(q) ? `,majlis_code.eq.${q}` : '';
   const { data, error } = await supabase
     .from('majalis')
     .select(SELECT_WITH_ANJUMANS)
     .eq('status', 'published')
     .or(
-      `title.ilike.%${query}%,zakir_name.ilike.%${query}%,location_name.ilike.%${query}%,area.ilike.%${query}%,organiser_name.ilike.%${query}%`
+      `title.ilike.%${q}%,zakir_name.ilike.%${q}%,location_name.ilike.%${q}%,area.ilike.%${q}%,organiser_name.ilike.%${q}%${idClause}`
     )
     .order('gregorian_date', { ascending: false })
     .limit(50);

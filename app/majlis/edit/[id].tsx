@@ -34,7 +34,7 @@ export default function EditMajlisScreen() {
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
-  const [gender, setGender] = useState<GenderType>('both');
+  const [gender, setGender] = useState<GenderType | null>(null);
   const [zakir, setZakir] = useState('');
   const [anjumans, setAnjumans] = useState<Anjuman[]>([]);
   const [locationName, setLocationName] = useState('');
@@ -100,9 +100,9 @@ export default function EditMajlisScreen() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) return;
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       quality: 0.7,
-      allowsEditing: true,
+      allowsEditing: false, // no crop step: the poster is used exactly as picked
     });
     if (!result.canceled && result.assets[0]) {
       setPosterUri(result.assets[0].uri);
@@ -115,6 +115,7 @@ export default function EditMajlisScreen() {
     if (!isNonEmpty(title)) next.title = 'Title is required.';
     if (!isNonEmpty(date)) next.date = 'Date is required.';
     if (!isNonEmpty(startTime)) next.startTime = 'Start time is required.';
+    if (!gender) next.gender = 'Select Mardani, Zanani or Both.';
     if (!isNonEmpty(address)) next.address = 'Address is required.';
     if (!isNonEmpty(organiserName)) next.organiserName = 'Organiser name is required.';
     if (!isValidYouTubeUrl(youtubeUrl)) next.youtubeUrl = 'Enter a valid YouTube link.';
@@ -126,8 +127,11 @@ export default function EditMajlisScreen() {
     if (!validate() || !session) return;
     setSubmitting(true);
     try {
-      let posterUrl = original!.poster_url ?? undefined;
-      if (posterChanged && posterUri) {
+      // Removed poster -> null; new poster -> upload; otherwise keep the old one.
+      let posterUrl: string | null = original!.poster_url;
+      if (!posterUri) {
+        posterUrl = null;
+      } else if (posterChanged) {
         posterUrl = await uploadPoster(posterUri, session.user.id);
       }
       const coords = mapsLink ? extractLatLngFromMapsLink(mapsLink) : null;
@@ -137,7 +141,7 @@ export default function EditMajlisScreen() {
         gregorian_date: date,
         start_time: `${startTime}:00`,
         end_time: endTime ? `${endTime}:00` : null,
-        gender_type: gender,
+        gender_type: gender as GenderType,
         zakir_name: zakir.trim() || undefined,
         location_name: locationName.trim() || undefined,
         address: address.trim(),
@@ -180,7 +184,7 @@ export default function EditMajlisScreen() {
 
         <View>
           <ThemedText variant="label" color="secondary" style={{ marginBottom: spacing.xs }}>
-            Gender
+            Gender (required)
           </ThemedText>
           <View style={styles.row}>
             {GENDER_OPTIONS.map((opt) => (
@@ -198,6 +202,11 @@ export default function EditMajlisScreen() {
               </Pressable>
             ))}
           </View>
+          {errors.gender && (
+            <ThemedText variant="caption" color="danger" style={{ marginTop: spacing.xs }}>
+              {errors.gender}
+            </ThemedText>
+          )}
         </View>
 
         <TextField label="Zakir name" value={zakir} onChangeText={setZakir} />
@@ -228,6 +237,19 @@ export default function EditMajlisScreen() {
               <ThemedText variant="body" color="tertiary">Tap to choose an image</ThemedText>
             )}
           </Pressable>
+          {posterUri && (
+            <Pressable
+              onPress={() => {
+                setPosterUri(null);
+                setPosterChanged(true);
+              }}
+              style={{ marginTop: spacing.sm }}
+            >
+              <ThemedText variant="label" color="danger">
+                Remove poster
+              </ThemedText>
+            </Pressable>
+          )}
         </View>
 
         <TextField label="Additional information" value={additionalInfo} onChangeText={setAdditionalInfo} multiline />
