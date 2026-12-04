@@ -2,6 +2,15 @@ name: Build Android
 
 on:
   workflow_dispatch:
+    inputs:
+      notes:
+        description: "What's new (shown to people in the update prompt)"
+        required: false
+        default: ''
+
+# Lets this workflow publish a GitHub Release.
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -21,4 +30,40 @@ jobs:
 
       - run: npm install
 
-      - run: eas build --platform android --profile preview --non-interactive
+      # Every build gets a higher version, so Android installs it over the old app
+      # and the in-app update check can tell it is newer.
+      - name: Set version for this build
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          node -e "
+          const fs = require('fs');
+          const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+          const n = Number(process.env.RUN_NUMBER);
+          app.expo.version = '1.0.' + n;
+          app.expo.android = app.expo.android || {};
+          app.expo.android.versionCode = 100 + n;
+          fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
+          console.log('Version', app.expo.version, 'code', app.expo.android.versionCode);
+          "
+
+      - name: Build the APK on Expo
+        run: eas build --platform android --profile preview --non-interactive --json > build.json
+
+      - name: Publish a GitHub Release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.inputs.notes }}
+        run: |
+          APK_URL=$(node -e "
+          const text = require('fs').readFileSync('build.json', 'utf8');
+          const start = text.search(/^\[\s*\$/m);
+          const builds = JSON.parse(start >= 0 ? text.slice(start) : text);
+          console.log(builds[0].artifacts.buildUrl);
+          ")
+          VERSION=$(node -p "require('./app.json').expo.version")
+          FILE="Sirat-e-Mustaqeem-v${VERSION}.apk"
+          curl -fL -o "$FILE" "$APK_URL"
+          gh release create "v${VERSION}" "$FILE" \
+            --title "Version ${VERSION}" \
+            --notes "${NOTES:-Bug fixes and improvements.}"
