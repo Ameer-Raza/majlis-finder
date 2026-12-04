@@ -1,7 +1,7 @@
 // Single source of truth for the app's display name. Every screen should
 // import APP_NAME from here rather than hardcoding "Majlis Finder", so a
 // rename later is a one-line change.
-export const APP_NAME = 'Sada-E-Hussain';
+export const APP_NAME = 'Sirat-e-Mustaqeem';
 
 export const SEED_ANJUMANS: string[] = [
   'Anjuman e Parwana-e-Shabbir',
@@ -59,3 +59,7 @@ export const EVENT_TYPES = [
 
 // How long before each namaz a followed masjid sends its daily reminder.
 export const NAMAZ_REMINDER_MINUTES = 15;
+
+// The GitHub repository the app checks for new versions (its latest Release
+// holds the APK). The repository must be public for this check to work.
+export const UPDATE_REPO = 'Ameer-Raza/majlis-finder';

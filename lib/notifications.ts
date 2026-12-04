@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { Platform } from 'react-native';
+import { Platform, Linking } from 'react-native';
 import { supabase } from './supabase';
 
 const isExpoGo = Constants.appOwnership === 'expo';
@@ -19,13 +19,55 @@ function ensureHandlerSet(Notifications: typeof import('expo-notifications')) {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowAlert: true,
-      shouldPlaySound: false,
+      shouldPlaySound: true,
       shouldSetBadge: false,
       shouldShowBanner: true,
       shouldShowList: true,
     }),
   });
   notificationHandlerSet = true;
+}
+
+export type NotificationAccess = 'granted' | 'denied' | 'unavailable';
+
+/**
+ * Creates the Android notification channels and THEN asks for permission.
+ * The order matters: on Android 13 and newer the permission prompt only
+ * appears once the app has a notification channel, so asking first meant the
+ * prompt never showed and every notification stayed blocked.
+ *  - "reminders": namaz and schedule reminders
+ *  - "alerts":    new Amaal and updated namaz timings
+ */
+export async function ensureNotificationAccess(): Promise<NotificationAccess> {
+  if (isExpoGo) return 'unavailable';
+  try {
+    const Notifications = await import('expo-notifications');
+    ensureHandlerSet(Notifications);
+
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('reminders', {
+        name: 'Reminders',
+        importance: Notifications.AndroidImportance.HIGH,
+      });
+      await Notifications.setNotificationChannelAsync('alerts', {
+        name: 'Alerts',
+        importance: Notifications.AndroidImportance.HIGH,
+      });
+    }
+
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status === 'granted') return 'granted';
+    const request = await Notifications.requestPermissionsAsync();
+    return request.status === 'granted' ? 'granted' : 'denied';
+  } catch (err) {
+    console.warn('Notification access check failed:', err);
+    return 'unavailable';
+  }
+}
+
+/** Opens this app's page in the phone's Settings (to turn notifications on). */
+export function openNotificationSettings(): void {
+  Linking.openSettings().catch(() => {});
 }
 
 /**
@@ -44,20 +86,8 @@ export async function registerForPushNotifications(userId: string): Promise<stri
 
     if (!Device.isDevice) return null; // push doesn't work on simulators
 
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-    if (finalStatus !== 'granted') return null;
-
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'default',
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    }
+    const access = await ensureNotificationAccess();
+    if (access !== 'granted') return null;
 
     const tokenData = await Notifications.getExpoPushTokenAsync();
     const token = tokenData.data;
@@ -92,13 +122,20 @@ export async function scheduleReminderNotification(
     const triggerDate = new Date(startDateTime.getTime() - minutesBefore * 60 * 1000);
     if (triggerDate.getTime() <= Date.now()) return null; // don't schedule for the past
 
+    const access = await ensureNotificationAccess();
+    if (access !== 'granted') return null;
+
     const id = await Notifications.scheduleNotificationAsync({
       content: {
         title: `${kind} reminder`,
         body: `${title} starts in ${minutesBefore} minutes.`,
         data: { majlisId },
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: triggerDate },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: triggerDate,
+        channelId: 'reminders',
+      },
     });
 
     return id;

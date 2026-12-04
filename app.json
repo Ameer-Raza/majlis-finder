@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Sada-E-Hussain",
+    "name": "Sirat-e-Mustaqeem",
     "slug": "majlis-finder",
     "scheme": "majlisfinder",
     "version": "1.0.0",
@@ -21,7 +21,10 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "REQUEST_INSTALL_PACKAGES"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

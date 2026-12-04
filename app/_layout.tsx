@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from '../lib/AuthContext';
 import { useThemeColors } from '../hooks/useThemeColors';
 import { AdminProvider } from '../lib/AdminContext';
 import { syncNamazReminders } from '../lib/namazReminders';
+import { UpdatePrompt } from '../components/UpdatePrompt';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -45,6 +46,27 @@ function RootNavigator() {
     return () => sub.remove();
   }, [userId]);
 
+  // Tapping a notification opens the masjid or Amaal it is about.
+  useEffect(() => {
+    let subscription: { remove: () => void } | undefined;
+    (async () => {
+      try {
+        const Notifications = await import('expo-notifications');
+        subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+          const data = response.notification.request.content.data as Record<string, unknown>;
+          if (typeof data?.amaalId === 'string') {
+            router.push({ pathname: '/amaal/[id]', params: { id: data.amaalId } });
+          } else if (typeof data?.masjidId === 'string') {
+            router.push({ pathname: '/masjid/[id]', params: { id: data.masjidId } });
+          }
+        });
+      } catch {
+        // not available (for example in Expo Go)
+      }
+    })();
+    return () => subscription?.remove();
+  }, [router]);
+
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
@@ -65,6 +87,7 @@ function RootNavigator() {
         <Stack.Screen name="amaal/[id]" options={{ headerTitle: 'Amaal' }} />
         <Stack.Screen name="amaal/form" options={{ headerTitle: 'Amaal' }} />
       </Stack>
+      <UpdatePrompt />
       {(loading || needsRedirect) && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
       )}

@@ -90,6 +90,7 @@ export interface Report {
 export interface MajlisFilters {
   date?: string;
   anjumanIds?: string[];
+  eventType?: EventType;
   gender?: GenderType;
   area?: string;
   liveOnly?: boolean;

@@ -12,7 +12,8 @@ import { useAuth } from '../../lib/AuthContext';
 import { Masjid, Amaal } from '../../types/database';
 import { getMasjidById, deleteMasjid, isNamazAdmin } from '../../lib/api/masjids';
 import { followMasjid, unfollowMasjid, getFollowedMasjidIds } from '../../lib/api/masjidFollows';
-import { syncNamazReminders } from '../../lib/namazReminders';
+import { syncNamazReminders, sendTestReminder } from '../../lib/namazReminders';
+import { openNotificationSettings } from '../../lib/notifications';
 import { NAMAZ_REMINDER_MINUTES } from '../../constants/config';
 import { getUpcomingAmaalForMasjid } from '../../lib/api/amaal';
 import { getPlaceDirectionsUrl } from '../../lib/deepLinks';
@@ -80,11 +81,35 @@ export default function MasjidDetailsScreen() {
         await followMasjid(session.user.id, masjid!.id);
         setFollowing(true);
       }
-      await syncNamazReminders(session.user.id);
+      const sync = await syncNamazReminders(session.user.id);
+      if (!following && sync.access === 'denied') {
+        Alert.alert(
+          'Notifications are turned off',
+          'To get namaz reminders, allow notifications for this app in your phone settings.',
+          [
+            { text: 'Not now', style: 'cancel' },
+            { text: 'Open settings', onPress: openNotificationSettings },
+          ]
+        );
+      }
     } catch (err: any) {
       Alert.alert('Unable to update', err.message ?? 'Please try again.');
     } finally {
       setFollowBusy(false);
+    }
+  }
+
+  async function handleTestNotification() {
+    const access = await sendTestReminder();
+    if (access === 'granted') {
+      Alert.alert('Test sent', 'A test notification will appear in a few seconds. If it does not, check your phone settings for this app.');
+    } else if (access === 'denied') {
+      Alert.alert('Notifications are turned off', 'Allow notifications for this app in your phone settings.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open settings', onPress: openNotificationSettings },
+      ]);
+    } else {
+      Alert.alert('Not available', 'Notifications are not available on this device.');
     }
   }
 
@@ -154,6 +179,11 @@ export default function MasjidDetailsScreen() {
             ? 'You get a reminder every day before each namaz, and a notification when new Amaal is added.'
             : `Get a reminder ${NAMAZ_REMINDER_MINUTES} minutes before each namaz every day, and a notification when new Amaal is added.`}
         </ThemedText>
+        {following && (
+          <ThemedText variant="label" color="accent" onPress={handleTestNotification}>
+            Send a test notification
+          </ThemedText>
+        )}
         <Button label="Directions" variant="secondary" onPress={handleDirections} />
         {isManager && (
           <>

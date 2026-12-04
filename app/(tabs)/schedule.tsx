@@ -6,12 +6,14 @@ import { ThemedText } from '../../components/ui/ThemedText';
 import { Button } from '../../components/ui/Button';
 import { MajlisCard } from '../../components/majlis/MajlisCard';
 import { AmaalCard } from '../../components/namaz/AmaalCard';
+import { NamazTodayTimeline } from '../../components/namaz/NamazTodayTimeline';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { spacing } from '../../constants/theme';
 import { useAuth } from '../../lib/AuthContext';
-import { ScheduledMajlis, ScheduledAmaal } from '../../types/database';
+import { ScheduledMajlis, ScheduledAmaal, Masjid } from '../../types/database';
 import { getMySchedule } from '../../lib/api/schedule';
 import { getMyScheduledAmaal } from '../../lib/api/amaal';
+import { getFollowedMasjids } from '../../lib/api/masjidFollows';
 import { localTodayIso } from '../../lib/time';
 
 export default function ScheduleScreen() {
@@ -19,6 +21,7 @@ export default function ScheduleScreen() {
   const { session } = useAuth();
   const [items, setItems] = useState<ScheduledMajlis[]>([]);
   const [amaalItems, setAmaalItems] = useState<ScheduledAmaal[]>([]);
+  const [followedMasjids, setFollowedMasjids] = useState<Masjid[]>([]);
   const [loading, setLoading] = useState(true);
 
   useFocusEffect(
@@ -28,10 +31,15 @@ export default function ScheduleScreen() {
         return;
       }
       setLoading(true);
-      Promise.all([getMySchedule(session.user.id), getMyScheduledAmaal(session.user.id)])
-        .then(([majalis, amaal]) => {
+      Promise.all([
+        getMySchedule(session.user.id),
+        getMyScheduledAmaal(session.user.id),
+        getFollowedMasjids(session.user.id),
+      ])
+        .then(([majalis, amaal, masjids]) => {
           setItems(majalis);
           setAmaalItems(amaal);
+          setFollowedMasjids(masjids);
         })
         .finally(() => setLoading(false));
     }, [session])
@@ -80,6 +88,17 @@ export default function ScheduleScreen() {
         ListHeaderComponent={
           <View>
             <ThemedText variant="h2">My Schedule</ThemedText>
+
+            <ThemedText variant="h3" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>
+              Namaz today
+            </ThemedText>
+            {followedMasjids.length === 0 ? (
+              <ThemedText variant="body" color="tertiary">
+                Follow a masjid from the Namaz tab to see its namaz times here.
+              </ThemedText>
+            ) : (
+              <NamazTodayTimeline masjids={followedMasjids} />
+            )}
 
             <ThemedText variant="h3" style={{ marginTop: spacing.xl, marginBottom: spacing.sm }}>
               Today

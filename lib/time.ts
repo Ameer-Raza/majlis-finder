@@ -29,3 +29,17 @@ export function formatDateLong(iso: string): string {
 export function toDbTime(hhmm: string): string | null {
   return hhmm ? `${hhmm}:00` : null;
 }
+
+/** Any Date -> YYYY-MM-DD in the phone's own time zone (toISOString would shift the day in India). */
+export function toLocalIso(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** Today plus N days, as YYYY-MM-DD in the phone's time zone. */
+export function localDateIsoPlusDays(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return toLocalIso(d);
+}

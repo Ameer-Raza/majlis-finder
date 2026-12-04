@@ -6,7 +6,8 @@ import { Button } from '../ui/Button';
 import { AnjumanMultiSelect } from '../majlis/AnjumanMultiSelect';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { spacing, radius } from '../../constants/theme';
-import { Anjuman, GenderType, MajlisFilters } from '../../types/database';
+import { Anjuman, GenderType, MajlisFilters, EventType } from '../../types/database';
+import { EVENT_TYPES } from '../../constants/config';
 
 type Props = {
   filters: MajlisFilters;
@@ -21,18 +22,25 @@ const GENDER_OPTIONS: { value: GenderType | undefined; label: string }[] = [
   { value: 'both', label: 'Both' },
 ];
 
+const TYPE_OPTIONS: { value: EventType | undefined; label: string }[] = [
+  { value: undefined, label: 'All' },
+  ...EVENT_TYPES.map((e) => ({ value: e.value as EventType | undefined, label: e.label })),
+];
+
 export function FilterBar({ filters, selectedAnjumans, onApply }: Props) {
   const colors = useThemeColors();
   const [visible, setVisible] = useState(false);
+  const [draftType, setDraftType] = useState<EventType | undefined>(filters.eventType);
   const [draftGender, setDraftGender] = useState<GenderType | undefined>(filters.gender);
   const [draftArea, setDraftArea] = useState(filters.area ?? '');
   const [draftLive, setDraftLive] = useState(!!filters.liveOnly);
   const [draftAnjumans, setDraftAnjumans] = useState<Anjuman[]>(selectedAnjumans);
 
   const activeCount =
-    (filters.gender ? 1 : 0) + (filters.area ? 1 : 0) + (filters.liveOnly ? 1 : 0) + (filters.anjumanIds?.length ?? 0);
+    (filters.eventType ? 1 : 0) + (filters.gender ? 1 : 0) + (filters.area ? 1 : 0) + (filters.liveOnly ? 1 : 0) + (filters.anjumanIds?.length ?? 0);
 
   function handleClear() {
+    setDraftType(undefined);
     setDraftGender(undefined);
     setDraftArea('');
     setDraftLive(false);
@@ -44,6 +52,7 @@ export function FilterBar({ filters, selectedAnjumans, onApply }: Props) {
   function handleApply() {
     onApply(
       {
+        eventType: draftType,
         gender: draftGender,
         area: draftArea.trim() || undefined,
         liveOnly: draftLive || undefined,
@@ -67,6 +76,26 @@ export function FilterBar({ filters, selectedAnjumans, onApply }: Props) {
         <View style={styles.backdrop}>
           <ScrollView style={[styles.sheet, { backgroundColor: colors.surface }]}>
             <ThemedText variant="h3">Filters</ThemedText>
+
+            <ThemedText variant="label" color="secondary" style={{ marginTop: spacing.lg }}>
+              Type
+            </ThemedText>
+            <View style={styles.pillRow}>
+              {TYPE_OPTIONS.map((opt) => (
+                <Pressable
+                  key={opt.label}
+                  onPress={() => setDraftType(opt.value)}
+                  style={[
+                    styles.pill,
+                    { backgroundColor: draftType === opt.value ? colors.accent : colors.surfaceMuted, borderRadius: radius.pill },
+                  ]}
+                >
+                  <ThemedText variant="label" style={{ color: draftType === opt.value ? colors.surface : colors.textPrimary }}>
+                    {opt.label}
+                  </ThemedText>
+                </Pressable>
+              ))}
+            </View>
 
             <ThemedText variant="label" color="secondary" style={{ marginTop: spacing.lg }}>
               Gender

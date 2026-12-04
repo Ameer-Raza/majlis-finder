@@ -115,3 +115,26 @@ export async function getMyScheduledAmaal(userId: string): Promise<ScheduledAmaa
   if (error) throw error;
   return (data ?? []) as unknown as ScheduledAmaal[];
 }
+
+// ---- Calendar -------------------------------------------------------------
+
+/** Dates in a range that have at least one Amaal (for the calendar dots). */
+export async function getDatesWithAmaal(startDate: string, endDate: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('amaal')
+    .select('amaal_date')
+    .gte('amaal_date', startDate)
+    .lte('amaal_date', endDate);
+  if (error) throw error;
+  return Array.from(new Set((data ?? []).map((r: any) => r.amaal_date as string)));
+}
+
+export async function getAmaalForDate(date: string): Promise<Amaal[]> {
+  const { data, error } = await supabase
+    .from('amaal')
+    .select(SELECT_WITH_MASJID)
+    .eq('amaal_date', date)
+    .order('start_time');
+  if (error) throw error;
+  return (data ?? []) as unknown as Amaal[];
+}

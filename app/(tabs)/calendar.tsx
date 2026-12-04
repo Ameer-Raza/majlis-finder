@@ -4,16 +4,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../components/ui/Screen';
 import { ThemedText } from '../../components/ui/ThemedText';
 import { MajlisCard } from '../../components/majlis/MajlisCard';
+import { AmaalCard } from '../../components/namaz/AmaalCard';
 import { FilterBar } from '../../components/filters/FilterBar';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { spacing, radius } from '../../constants/theme';
-import { Majlis, MajlisFilters, Anjuman } from '../../types/database';
+import { Majlis, MajlisFilters, Anjuman, Amaal } from '../../types/database';
 import { getMajalisForDate, getDatesWithMajalis, applyFilters } from '../../lib/api/majalis';
-import { getDisplayHijriDate, formatHijri, gregorianToHijri } from '../../lib/hijri';
+import { getDatesWithAmaal, getAmaalForDate } from '../../lib/api/amaal';
+import { getDisplayHijriDate } from '../../lib/hijri';
+import { toLocalIso } from '../../lib/time';
 
-function toIso(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
+// Local-time date (toISOString would shift the day by one in India).
+const toIso = toLocalIso;
 
 function startOfMonth(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), 1);
@@ -29,6 +31,7 @@ export default function CalendarScreen() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [datesWithMajalis, setDatesWithMajalis] = useState<Set<string>>(new Set());
   const [majalis, setMajalis] = useState<Majlis[]>([]);
+  const [amaal, setAmaal] = useState<Amaal[]>([]);
   const [hijriForSelected, setHijriForSelected] = useState('');
   const [filters, setFilters] = useState<MajlisFilters>({});
   const [selectedAnjumans, setSelectedAnjumans] = useState<Anjuman[]>([]);
@@ -37,17 +40,22 @@ export default function CalendarScreen() {
   const loadMonth = useCallback(async () => {
     const first = startOfMonth(viewMonth);
     const last = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0);
-    const dates = await getDatesWithMajalis(toIso(first), toIso(last));
-    setDatesWithMajalis(new Set(dates));
+    const [majlisDates, amaalDates] = await Promise.all([
+      getDatesWithMajalis(toIso(first), toIso(last)),
+      getDatesWithAmaal(toIso(first), toIso(last)),
+    ]);
+    setDatesWithMajalis(new Set([...majlisDates, ...amaalDates]));
   }, [viewMonth]);
 
   const loadSelectedDate = useCallback(async () => {
     setLoading(true);
-    const [data, hijri] = await Promise.all([
+    const [data, amaalData, hijri] = await Promise.all([
       getMajalisForDate(toIso(selectedDate)),
+      getAmaalForDate(toIso(selectedDate)),
       getDisplayHijriDate(selectedDate),
     ]);
     setMajalis(data);
+    setAmaal(amaalData);
     setHijriForSelected(hijri);
     setLoading(false);
   }, [selectedDate]);
@@ -67,6 +75,11 @@ export default function CalendarScreen() {
   ];
 
   const filteredMajalis = applyFilters(majalis, filters);
+  // Amaal have no type, gender or Anjuman, so they only show while no filter is on.
+  const noFilters =
+    !filters.eventType && !filters.gender && !filters.area && !filters.liveOnly && !(filters.anjumanIds?.length ?? 0);
+  const shownAmaal = noFilters ? amaal : [];
+  const nothingOnDate = filteredMajalis.length === 0 && shownAmaal.length === 0;
 
   return (
     <Screen scroll>
@@ -141,14 +154,22 @@ export default function CalendarScreen() {
 
         {loading ? (
           <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.lg }} />
-        ) : filteredMajalis.length === 0 ? (
+        ) : nothingOnDate ? (
           <ThemedText variant="body" color="tertiary" style={{ marginTop: spacing.lg }}>
-            No Majalis scheduled for this date.
+            Nothing is scheduled for this date.
           </ThemedText>
         ) : (
           <View style={{ marginTop: spacing.md }}>
             {filteredMajalis.map((m) => (
               <MajlisCard key={m.id} majlis={m} />
+            ))}
+            {shownAmaal.length > 0 && (
+              <ThemedText variant="h3" style={{ marginBottom: spacing.sm }}>
+                Amaal
+              </ThemedText>
+            )}
+            {shownAmaal.map((a) => (
+              <AmaalCard key={a.id} amaal={a} />
             ))}
           </View>
         )}

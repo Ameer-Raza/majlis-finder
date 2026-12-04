@@ -1,6 +1,6 @@
 import { supabase } from '../supabase';
 import { Majlis, MajlisFilters, GenderType, EventType } from '../../types/database';
-import { localTodayIso } from '../time';
+import { localTodayIso, localDateIsoPlusDays } from '../time';
 
 const SELECT_WITH_ANJUMANS = `*, majlis_anjumans ( anjuman:anjumans (*) )`;
 
@@ -115,20 +115,18 @@ export async function getMajalisForDate(date: string): Promise<Majlis[]> {
   return (data ?? []).map(flattenAnjumans);
 }
 
-/** Upcoming Jashan, Nazar and Others events (today onwards), soonest first. */
-export async function getUpcomingOtherEvents(): Promise<Majlis[]> {
-  const today = localTodayIso();
+/** Published events in the next N days (not including today), soonest first. */
+export async function getUpcomingMajalis(days: number): Promise<Majlis[]> {
   const { data, error } = await supabase
     .from('majalis')
     .select(SELECT_WITH_ANJUMANS)
     .eq('status', 'published')
-    .neq('event_type', 'majlis')
-    .gte('gregorian_date', today)
+    .gt('gregorian_date', localTodayIso())
+    .lte('gregorian_date', localDateIsoPlusDays(days))
     .order('gregorian_date')
-    .order('start_time')
-    .limit(100);
+    .order('start_time');
   if (error) throw error;
-  return (data ?? []).map(flattenAnjumans).filter((m) => !isMajlisFinished(m));
+  return (data ?? []).map(flattenAnjumans);
 }
 
 export async function getDatesWithMajalis(startDate: string, endDate: string): Promise<string[]> {
@@ -162,6 +160,7 @@ export async function searchMajalis(query: string): Promise<Majlis[]> {
 /** Apply client-composed filters on top of a date's Majalis (gender/area/live/anjuman). */
 export function applyFilters(majalis: Majlis[], filters: MajlisFilters): Majlis[] {
   return majalis.filter((m) => {
+    if (filters.eventType && m.event_type !== filters.eventType) return false;
     if (filters.gender && m.gender_type !== filters.gender && m.gender_type !== 'both') return false;
     if (filters.area && m.area?.toLowerCase() !== filters.area.toLowerCase()) return false;
     if (filters.liveOnly && !m.youtube_url) return false;
@@ -189,7 +188,7 @@ export async function getMajalisForAnjumans(anjumanIds: string[]): Promise<Majli
 }
 
 export async function getLiveMajalis(): Promise<{ liveNow: Majlis[]; upcoming: Majlis[] }> {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localTodayIso();
   const { data, error } = await supabase
     .from('majalis')
     .select(SELECT_WITH_ANJUMANS)
