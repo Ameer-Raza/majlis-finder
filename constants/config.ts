@@ -1,7 +1,7 @@
 // Single source of truth for the app's display name. Every screen should
 // import APP_NAME from here rather than hardcoding "Majlis Finder", so a
 // rename later is a one-line change.
-export const APP_NAME = 'Majlis Finder';
+export const APP_NAME = 'Sada-E-Hussain';
 
 export const SEED_ANJUMANS: string[] = [
   'Anjuman e Parwana-e-Shabbir',
@@ -47,3 +47,15 @@ export const PRAYERS = [
   { key: 'maghrib', label: 'Maghrib' },
   { key: 'isha', label: 'Isha' },
 ] as const;
+
+// The kinds of event people can add. "majlis" is shown on the Majlis Finder
+// page of Home; the rest are shown on the Others page.
+export const EVENT_TYPES = [
+  { value: 'majlis', label: 'Majlis' },
+  { value: 'jashan', label: 'Jashan' },
+  { value: 'nazar', label: 'Nazar' },
+  { value: 'others', label: 'Others' },
+] as const;
+
+// How long before each namaz a followed masjid sends its daily reminder.
+export const NAMAZ_REMINDER_MINUTES = 15;

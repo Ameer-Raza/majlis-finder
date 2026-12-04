@@ -10,7 +10,10 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 import { spacing } from '../../constants/theme';
 import { useAuth } from '../../lib/AuthContext';
 import { Masjid, Amaal } from '../../types/database';
-import { getMasjidById } from '../../lib/api/masjids';
+import { getMasjidById, deleteMasjid, isNamazAdmin } from '../../lib/api/masjids';
+import { followMasjid, unfollowMasjid, getFollowedMasjidIds } from '../../lib/api/masjidFollows';
+import { syncNamazReminders } from '../../lib/namazReminders';
+import { NAMAZ_REMINDER_MINUTES } from '../../constants/config';
 import { getUpcomingAmaalForMasjid } from '../../lib/api/amaal';
 import { getPlaceDirectionsUrl } from '../../lib/deepLinks';
 
@@ -22,6 +25,8 @@ export default function MasjidDetailsScreen() {
   const [masjid, setMasjid] = useState<Masjid | null>(null);
   const [amaal, setAmaal] = useState<Amaal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [following, setFollowing] = useState(false);
+  const [followBusy, setFollowBusy] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -30,11 +35,15 @@ export default function MasjidDetailsScreen() {
           const m = await getMasjidById(id);
           setMasjid(m);
           if (m) setAmaal(await getUpcomingAmaalForMasjid(m.id));
+          if (m && session) {
+            const ids = await getFollowedMasjidIds(session.user.id);
+            setFollowing(ids.includes(m.id));
+          }
         } finally {
           setLoading(false);
         }
       })();
-    }, [id])
+    }, [id, session])
   );
 
   if (loading) {
@@ -57,7 +66,45 @@ export default function MasjidDetailsScreen() {
   }
 
   const isManager = !!session && masjid.manager_id === session.user.id;
+  const isAdmin = isNamazAdmin(session);
   const place = [masjid.name, masjid.address].filter(Boolean).join(', ');
+
+  async function handleToggleFollow() {
+    if (!session) return;
+    setFollowBusy(true);
+    try {
+      if (following) {
+        await unfollowMasjid(session.user.id, masjid!.id);
+        setFollowing(false);
+      } else {
+        await followMasjid(session.user.id, masjid!.id);
+        setFollowing(true);
+      }
+      await syncNamazReminders(session.user.id);
+    } catch (err: any) {
+      Alert.alert('Unable to update', err.message ?? 'Please try again.');
+    } finally {
+      setFollowBusy(false);
+    }
+  }
+
+  function handleRemoveMasjid() {
+    Alert.alert('Remove this masjid?', 'Its namaz timings and all of its Amaal will be removed too. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteMasjid(masjid!.id);
+            router.back();
+          } catch (err: any) {
+            Alert.alert('Unable to remove', err.message ?? 'Please try again.');
+          }
+        },
+      },
+    ]);
+  }
 
   function handleDirections() {
     Linking.openURL(getPlaceDirectionsUrl(place, masjid!.maps_link)).catch(() =>
@@ -96,6 +143,17 @@ export default function MasjidDetailsScreen() {
       )}
 
       <View style={{ marginTop: spacing.lg, gap: spacing.sm }}>
+        <Button
+          label={following ? 'Following' : 'Follow this masjid'}
+          variant={following ? 'secondary' : 'primary'}
+          loading={followBusy}
+          onPress={handleToggleFollow}
+        />
+        <ThemedText variant="caption" color="tertiary">
+          {following
+            ? 'You get a reminder every day before each namaz, and a notification when new Amaal is added.'
+            : `Get a reminder ${NAMAZ_REMINDER_MINUTES} minutes before each namaz every day, and a notification when new Amaal is added.`}
+        </ThemedText>
         <Button label="Directions" variant="secondary" onPress={handleDirections} />
         {isManager && (
           <>
@@ -110,6 +168,7 @@ export default function MasjidDetailsScreen() {
             />
           </>
         )}
+        {isAdmin && <Button label="Remove masjid (admin)" variant="danger" onPress={handleRemoveMasjid} />}
       </View>
 
       <ThemedText variant="h3" style={{ marginTop: spacing.xl, marginBottom: spacing.md }}>

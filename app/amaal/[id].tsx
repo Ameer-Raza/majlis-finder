@@ -16,7 +16,7 @@ import {
   removeAmaalFromSchedule,
   isAmaalScheduled,
 } from '../../lib/api/amaal';
-import { getMasjidById } from '../../lib/api/masjids';
+import { getMasjidById, isNamazAdmin } from '../../lib/api/masjids';
 import { getDisplayHijriDate } from '../../lib/hijri';
 import { getPlaceDirectionsUrl } from '../../lib/deepLinks';
 import { scheduleReminderNotification } from '../../lib/notifications';
@@ -74,6 +74,7 @@ export default function AmaalDetailsScreen() {
   }
 
   const masjidName = amaal.masjid?.name ?? '';
+  const isAdmin = isNamazAdmin(session);
 
   async function handleToggleSchedule() {
     if (!session) return;
@@ -195,6 +196,7 @@ export default function AmaalDetailsScreen() {
             <Button label="Delete" variant="danger" onPress={handleDelete} style={{ flex: 1 }} />
           </View>
         )}
+        {isAdmin && !isManager && <Button label="Remove (admin)" variant="danger" onPress={handleDelete} />}
       </View>
     </Screen>
   );

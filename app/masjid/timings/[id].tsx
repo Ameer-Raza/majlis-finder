@@ -12,6 +12,7 @@ import { useAuth } from '../../../lib/AuthContext';
 import { Masjid, PrayerKey, PrayerTimes } from '../../../types/database';
 import { getMasjidById, updateMasjidTimings } from '../../../lib/api/masjids';
 import { toDbTime } from '../../../lib/time';
+import { syncNamazReminders } from '../../../lib/namazReminders';
 
 const EMPTY: Record<PrayerKey, string> = { fajr: '', zohar: '', asar: '', maghrib: '', isha: '' };
 
@@ -70,6 +71,7 @@ export default function EditTimingsScreen() {
         times[p.key] = toDbTime(values[p.key]);
       });
       await updateMasjidTimings(masjid!.id, times);
+      if (session) syncNamazReminders(session.user.id);
       router.back();
     } catch (err: any) {
       Alert.alert('Unable to save timings', err.message ?? 'Please try again.');

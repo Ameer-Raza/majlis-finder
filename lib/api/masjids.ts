@@ -90,3 +90,9 @@ export async function adminRejectRequest(requestId: string, note?: string): Prom
   });
   if (error) throw error;
 }
+
+/** Admin only (enforced by the database): removes a masjid and all of its Amaal. */
+export async function deleteMasjid(id: string): Promise<void> {
+  const { error } = await supabase.from('masjids').delete().eq('id', id);
+  if (error) throw error;
+}

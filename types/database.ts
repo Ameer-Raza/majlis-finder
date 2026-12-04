@@ -1,4 +1,5 @@
 export type GenderType = 'mardani' | 'zanani' | 'both';
+export type EventType = 'majlis' | 'jashan' | 'nazar' | 'others';
 export type MajlisStatus = 'published' | 'hidden' | 'deleted';
 export type ReportReason =
   | 'incorrect_info'
@@ -32,6 +33,7 @@ export interface Majlis {
   id: string;
   share_id: string;
   majlis_code: string; // unique 5-digit ID shown to people
+  event_type: EventType;
   title: string;
   gregorian_date: string; // YYYY-MM-DD
   start_time: string; // HH:MM:SS
@@ -156,4 +158,12 @@ export interface ScheduledAmaal {
   reminder_minutes_before: number;
   created_at: string;
   amaal?: Amaal;
+}
+
+export interface FollowedMasjid {
+  id: string;
+  user_id: string;
+  masjid_id: string;
+  created_at: string;
+  masjid?: Masjid;
 }

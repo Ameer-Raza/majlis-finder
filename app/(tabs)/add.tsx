@@ -11,7 +11,9 @@ import { AnjumanMultiSelect } from '../../components/majlis/AnjumanMultiSelect';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { spacing, radius } from '../../constants/theme';
 import { useAuth } from '../../lib/AuthContext';
-import { Anjuman, GenderType } from '../../types/database';
+import { Anjuman, GenderType, EventType } from '../../types/database';
+import { EventTypePicker } from '../../components/majlis/EventTypePicker';
+import { eventTypeLabel, idLabel } from '../../lib/eventTypes';
 import { createMajlis } from '../../lib/api/majalis';
 import { uploadPoster } from '../../lib/api/storage';
 import { isValidYouTubeUrl, isNonEmpty, extractLatLngFromMapsLink } from '../../lib/validation';
@@ -27,6 +29,7 @@ export default function AddMajlisScreen() {
   const colors = useThemeColors();
   const { session } = useAuth();
 
+  const [eventType, setEventType] = useState<EventType | null>(null);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(localTodayIso());
   const [startTime, setStartTime] = useState('');
@@ -50,9 +53,9 @@ export default function AddMajlisScreen() {
   if (!session) {
     return (
       <Screen scroll>
-        <ThemedText variant="h2">Add Majlis</ThemedText>
+        <ThemedText variant="h2">Add event</ThemedText>
         <ThemedText variant="body" color="secondary" style={{ marginTop: spacing.md }}>
-          Sign in to submit a Majlis.
+          Sign in to add an event.
         </ThemedText>
         <Button label="Sign in" onPress={() => router.push('/auth/sign-in')} style={{ marginTop: spacing.lg }} />
       </Screen>
@@ -74,6 +77,7 @@ export default function AddMajlisScreen() {
 
   function validate(): boolean {
     const next: Record<string, string> = {};
+    if (!eventType) next.eventType = 'Choose Majlis, Jashan, Nazar or Others.';
     if (!isNonEmpty(title)) next.title = 'Title is required.';
     if (!isNonEmpty(date)) next.date = 'Date is required.';
     if (!isNonEmpty(startTime)) next.startTime = 'Start time is required.';
@@ -87,6 +91,7 @@ export default function AddMajlisScreen() {
   }
 
   function resetForm() {
+    setEventType(null);
     setTitle('');
     setDate(localTodayIso());
     setStartTime('');
@@ -119,6 +124,7 @@ export default function AddMajlisScreen() {
       const coords = mapsLink ? extractLatLngFromMapsLink(mapsLink) : null;
 
       const majlis = await createMajlis({
+        event_type: eventType as EventType,
         title: title.trim(),
         gregorian_date: date,
         start_time: `${startTime}:00`,
@@ -140,11 +146,11 @@ export default function AddMajlisScreen() {
         anjuman_ids: anjumans.map((a) => a.id),
       });
 
-      Alert.alert('Majlis added', `Your Majlis has been published.\n\nMajlis ID: ${majlis.majlis_code}`, [
+      Alert.alert(`${eventTypeLabel(majlis.event_type)} added`, `Your ${eventTypeLabel(majlis.event_type)} has been published.\n\n${idLabel(majlis.event_type)}: ${majlis.majlis_code}`, [
         { text: 'OK', onPress: () => { resetForm(); router.replace('/(tabs)'); } },
       ]);
     } catch (err: any) {
-      Alert.alert('Unable to publish Majlis', err.message ?? 'Please try again.');
+      Alert.alert('Unable to publish', err.message ?? 'Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -152,10 +158,12 @@ export default function AddMajlisScreen() {
 
   return (
     <Screen scroll>
-      <ThemedText variant="h2">Add Majlis</ThemedText>
+      <ThemedText variant="h2">Add event</ThemedText>
 
       <View style={{ marginTop: spacing.lg, gap: spacing.lg }}>
-        <TextField label="Majlis title" value={title} onChangeText={setTitle} error={errors.title} placeholder="e.g. Majlis-e-Aza" />
+        <EventTypePicker value={eventType} onChange={setEventType} error={errors.eventType} />
+
+        <TextField label="Title" value={title} onChangeText={setTitle} error={errors.title} placeholder="e.g. Majlis-e-Aza" />
 
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
@@ -202,7 +210,7 @@ export default function AddMajlisScreen() {
           )}
         </View>
 
-        <TextField label="Zakir name" value={zakir} onChangeText={setZakir} placeholder="Optional" />
+        <TextField label="Zakir or speaker name" value={zakir} onChangeText={setZakir} placeholder="Optional" />
 
         <View>
           <ThemedText variant="label" color="secondary" style={{ marginBottom: spacing.xs }}>
@@ -267,7 +275,7 @@ export default function AddMajlisScreen() {
           placeholder="Optional"
         />
 
-        <Button label="Publish Majlis" onPress={handleSubmit} loading={submitting} />
+        <Button label="Publish" onPress={handleSubmit} loading={submitting} />
       </View>
     </Screen>
   );

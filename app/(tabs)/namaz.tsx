@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { View, Pressable, ScrollView, ActivityIndicator, RefreshControl, StyleSheet } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../components/ui/Screen';
 import { ThemedText } from '../../components/ui/ThemedText';
 import { Button } from '../../components/ui/Button';
@@ -12,6 +13,7 @@ import { useAuth } from '../../lib/AuthContext';
 import { Masjid, Amaal } from '../../types/database';
 import { getMasjids, adminGetPendingRequests, isNamazAdmin } from '../../lib/api/masjids';
 import { getUpcomingAmaal } from '../../lib/api/amaal';
+import { getFollowedMasjidIds } from '../../lib/api/masjidFollows';
 
 type Tab = 'masjids' | 'amaal';
 
@@ -23,6 +25,7 @@ export default function NamazScreen() {
   const [tab, setTab] = useState<Tab>('masjids');
   const [masjids, setMasjids] = useState<Masjid[]>([]);
   const [amaal, setAmaal] = useState<Amaal[]>([]);
+  const [followedIds, setFollowedIds] = useState<string[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -33,6 +36,7 @@ export default function NamazScreen() {
       const [m, a] = await Promise.all([getMasjids(), getUpcomingAmaal()]);
       setMasjids(m);
       setAmaal(a);
+      if (session) setFollowedIds(await getFollowedMasjidIds(session.user.id));
       if (isAdmin) {
         const pending = await adminGetPendingRequests();
         setPendingCount(pending.length);
@@ -41,7 +45,7 @@ export default function NamazScreen() {
     } catch (err: any) {
       setLoadError(err.message ?? 'Could not load. Pull down to try again.');
     }
-  }, [isAdmin]);
+  }, [isAdmin, session]);
 
   useFocusEffect(
     useCallback(() => {
@@ -99,7 +103,12 @@ export default function NamazScreen() {
                   onPress={() => router.push({ pathname: '/masjid/[id]', params: { id: m.id } })}
                   style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
                 >
-                  <ThemedText variant="h3">{m.name}</ThemedText>
+                  <View style={styles.cardHeader}>
+                    <ThemedText variant="h3" style={{ flex: 1 }}>
+                      {m.name}
+                    </ThemedText>
+                    {followedIds.includes(m.id) && <Ionicons name="heart" size={18} color={colors.accent} />}
+                  </View>
                   {(m.area || m.address) && (
                     <ThemedText variant="body" color="secondary" style={{ marginTop: spacing.xs }} numberOfLines={1}>
                       {m.area || m.address}
@@ -178,5 +187,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.md,
   },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   accessBox: { padding: spacing.lg, marginTop: spacing.lg },
 });

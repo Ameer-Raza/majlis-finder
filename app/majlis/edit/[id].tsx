@@ -10,7 +10,8 @@ import { Button } from '../../../components/ui/Button';
 import { AnjumanMultiSelect } from '../../../components/majlis/AnjumanMultiSelect';
 import { useThemeColors } from '../../../hooks/useThemeColors';
 import { spacing, radius } from '../../../constants/theme';
-import { Anjuman, GenderType, Majlis } from '../../../types/database';
+import { Anjuman, GenderType, Majlis, EventType } from '../../../types/database';
+import { EventTypePicker } from '../../../components/majlis/EventTypePicker';
 import { getMajlisById, updateMajlis } from '../../../lib/api/majalis';
 import { uploadPoster } from '../../../lib/api/storage';
 import { isValidYouTubeUrl, isNonEmpty, extractLatLngFromMapsLink } from '../../../lib/validation';
@@ -30,6 +31,7 @@ export default function EditMajlisScreen() {
   const [loading, setLoading] = useState(true);
   const [original, setOriginal] = useState<Majlis | null>(null);
 
+  const [eventType, setEventType] = useState<EventType | null>(null);
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
@@ -56,6 +58,7 @@ export default function EditMajlisScreen() {
       const data = await getMajlisById(id);
       if (data) {
         setOriginal(data);
+        setEventType(data.event_type);
         setTitle(data.title);
         setDate(data.gregorian_date);
         setStartTime(data.start_time.slice(0, 5));
@@ -112,6 +115,7 @@ export default function EditMajlisScreen() {
 
   function validate(): boolean {
     const next: Record<string, string> = {};
+    if (!eventType) next.eventType = 'Choose Majlis, Jashan, Nazar or Others.';
     if (!isNonEmpty(title)) next.title = 'Title is required.';
     if (!isNonEmpty(date)) next.date = 'Date is required.';
     if (!isNonEmpty(startTime)) next.startTime = 'Start time is required.';
@@ -137,6 +141,7 @@ export default function EditMajlisScreen() {
       const coords = mapsLink ? extractLatLngFromMapsLink(mapsLink) : null;
 
       await updateMajlis(original!.id, {
+        event_type: eventType as EventType,
         title: title.trim(),
         gregorian_date: date,
         start_time: `${startTime}:00`,
@@ -167,10 +172,11 @@ export default function EditMajlisScreen() {
 
   return (
     <Screen scroll>
-      <ThemedText variant="h2">Edit Majlis</ThemedText>
+      <ThemedText variant="h2">Edit event</ThemedText>
 
       <View style={{ marginTop: spacing.lg, gap: spacing.lg }}>
-        <TextField label="Majlis title" value={title} onChangeText={setTitle} error={errors.title} />
+        <EventTypePicker value={eventType} onChange={setEventType} error={errors.eventType} />
+        <TextField label="Title" value={title} onChangeText={setTitle} error={errors.title} />
         <DateTimeField label="Date" value={date} mode="date" onChange={setDate} error={errors.date} />
 
         <View style={styles.row}>
@@ -209,7 +215,7 @@ export default function EditMajlisScreen() {
           )}
         </View>
 
-        <TextField label="Zakir name" value={zakir} onChangeText={setZakir} />
+        <TextField label="Zakir or speaker name" value={zakir} onChangeText={setZakir} />
 
         <View>
           <ThemedText variant="label" color="secondary" style={{ marginBottom: spacing.xs }}>

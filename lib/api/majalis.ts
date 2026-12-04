@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
-import { Majlis, MajlisFilters, GenderType } from '../../types/database';
+import { Majlis, MajlisFilters, GenderType, EventType } from '../../types/database';
+import { localTodayIso } from '../time';
 
 const SELECT_WITH_ANJUMANS = `*, majlis_anjumans ( anjuman:anjumans (*) )`;
 
@@ -10,6 +11,7 @@ function flattenAnjumans(row: any): Majlis {
 }
 
 export interface NewMajlisInput {
+  event_type: EventType;
   title: string;
   gregorian_date: string;
   start_time: string;
@@ -111,6 +113,22 @@ export async function getMajalisForDate(date: string): Promise<Majlis[]> {
     .order('start_time');
   if (error) throw error;
   return (data ?? []).map(flattenAnjumans);
+}
+
+/** Upcoming Jashan, Nazar and Others events (today onwards), soonest first. */
+export async function getUpcomingOtherEvents(): Promise<Majlis[]> {
+  const today = localTodayIso();
+  const { data, error } = await supabase
+    .from('majalis')
+    .select(SELECT_WITH_ANJUMANS)
+    .eq('status', 'published')
+    .neq('event_type', 'majlis')
+    .gte('gregorian_date', today)
+    .order('gregorian_date')
+    .order('start_time')
+    .limit(100);
+  if (error) throw error;
+  return (data ?? []).map(flattenAnjumans).filter((m) => !isMajlisFinished(m));
 }
 
 export async function getDatesWithMajalis(startDate: string, endDate: string): Promise<string[]> {

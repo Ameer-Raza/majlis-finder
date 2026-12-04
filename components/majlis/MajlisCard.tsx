@@ -4,6 +4,7 @@ import { ThemedText } from '../ui/ThemedText';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { spacing, radius } from '../../constants/theme';
 import { Majlis } from '../../types/database';
+import { eventTypeLabel } from '../../lib/eventTypes';
 
 function formatTime(t: string) {
   const [h, m] = t.split(':').map(Number);
@@ -57,7 +58,7 @@ export function MajlisCard({ majlis }: { majlis: Majlis }) {
           {majlis.area || majlis.location_name || majlis.address}
         </ThemedText>
         <ThemedText variant="caption" color="tertiary">
-          ID {majlis.majlis_code} · {GENDER_LABEL[majlis.gender_type]}
+          {majlis.event_type !== 'majlis' ? `${eventTypeLabel(majlis.event_type)} · ` : ''}ID {majlis.majlis_code} · {GENDER_LABEL[majlis.gender_type]}
         </ThemedText>
       </View>
     </Pressable>

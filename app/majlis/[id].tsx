@@ -15,6 +15,8 @@ import { submitReport } from '../../lib/api/reports';
 import { getDisplayHijriDate } from '../../lib/hijri';
 import { getShareUrl, getShareMessage, getDirectionsUrl } from '../../lib/deepLinks';
 import { scheduleReminderNotification } from '../../lib/notifications';
+import { isNamazAdmin } from '../../lib/api/masjids';
+import { eventTypeLabel, idLabel } from '../../lib/eventTypes';
 import { DEFAULT_REMINDER_MINUTES } from '../../constants/config';
 
 function formatTime(t: string) {
@@ -65,13 +67,14 @@ export default function MajlisDetailsScreen() {
       <Screen scroll>
         <ThemedText variant="h2">Not found</ThemedText>
         <ThemedText variant="body" color="secondary" style={{ marginTop: spacing.sm }}>
-          This Majlis may have been removed.
+          This event may have been removed.
         </ThemedText>
       </Screen>
     );
   }
 
   const isOwner = session?.user.id === majlis.submitted_by;
+  const isAdmin = isNamazAdmin(session);
 
   async function handleToggleSchedule() {
     if (!session) {
@@ -121,7 +124,7 @@ export default function MajlisDetailsScreen() {
   }
 
   function handleDelete() {
-    Alert.alert('Delete this Majlis?', 'This cannot be undone.', [
+    Alert.alert(`Delete this ${eventTypeLabel(majlis!.event_type)}?`, 'This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -154,7 +157,8 @@ export default function MajlisDetailsScreen() {
         </ThemedText>
       </View>
 
-      <DetailRow label="Majlis ID" value={majlis.majlis_code} />
+      {majlis.event_type !== 'majlis' && <DetailRow label="Type" value={eventTypeLabel(majlis.event_type)} />}
+      <DetailRow label={idLabel(majlis.event_type)} value={majlis.majlis_code} />
 
       {majlis.zakir_name && (
         <DetailRow label="Zakir" value={majlis.zakir_name} />
@@ -200,6 +204,7 @@ export default function MajlisDetailsScreen() {
             <Button label="Delete" variant="danger" onPress={handleDelete} style={{ flex: 1 }} />
           </View>
         )}
+        {isAdmin && !isOwner && <Button label="Remove (admin)" variant="danger" onPress={handleDelete} />}
       </View>
 
       <ReportModal
